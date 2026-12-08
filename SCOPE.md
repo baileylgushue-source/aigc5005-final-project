@@ -1,10 +1,13 @@
 # Scope: AI-Assisted Personal Information Detection for Nonprofit Organizations
 
 ## Team
+
 - Bailey Gushue (baileylgushue-source)
-- Janmesh Bhavsar (GitHub username TBD)
-- Sarthak Suman (GitHub username TBD)
-- Yoh Ishigaki (GitHub username TBD)
+- Janmesh Bhavsar (janmesh8-maker)
+- Sarthak Suman (sarthak-suman)
+- Yoh Ishigaki (Yoh-Ishigaki)
+
+
 
 Capstone Sponsor: Philantrix
 
