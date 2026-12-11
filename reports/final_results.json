@@ -1,0 +1,66 @@
+{
+  "dataset": "AdvPIIBench",
+  "data_fingerprint": "e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca",
+  "split_seed": 42,
+  "split_rows": {
+    "train": 61092,
+    "validation": 22256,
+    "test": 20282
+  },
+  "selected_model": "TF-IDF + Logistic Regression",
+  "selected_threshold": 0.008834297652651372,
+  "candidate_validation_metrics": {
+    "TF-IDF + Logistic Regression": {
+      "precision": 0.8000091320031049,
+      "recall": 1.0,
+      "f1": 0.8888945258992441
+    },
+    "Character TF-IDF + SGD": {
+      "precision": 0.8000091320031049,
+      "recall": 1.0,
+      "f1": 0.8888945258992441
+    },
+    "PyTorch TF-IDF MLP": {
+      "precision": 0.8000091320031049,
+      "recall": 1.0,
+      "f1": 0.8888945258992441
+    }
+  },
+  "effectively_tied_models": [
+    "Character TF-IDF + SGD",
+    "PyTorch TF-IDF MLP"
+  ],
+  "tie_definition": "within 0.01 absolute recall and F1 of the selected model",
+  "validation_metrics": {
+    "precision": 0.8000091320031049,
+    "recall": 1.0,
+    "f1": 0.8888945258992441,
+    "accuracy": 0.8031991373112869,
+    "threshold": 0.008834297652651372,
+    "average_precision": 0.9993576895425735,
+    "roc_auc": 0.9975668961916089
+  },
+  "test_metrics": {
+    "precision": 0.7768988133980874,
+    "recall": 1.0,
+    "f1": 0.874443505212736,
+    "accuracy": 0.7802978010058179,
+    "threshold": 0.008834297652651372,
+    "average_precision": 0.9987966952839457,
+    "roc_auc": 0.9958445738117102
+  },
+  "torch_seed_spread": {
+    "precision_mean": 0.800009132003105,
+    "precision_std": 1.3597399555105182e-16,
+    "recall_mean": 1.0,
+    "recall_std": 0.0,
+    "f1_mean": 0.8888945258992441,
+    "f1_std": 0.0,
+    "accuracy_mean": 0.8031991373112869,
+    "accuracy_std": 0.0
+  },
+  "error_counts": {
+    "false_positive": 4380
+  },
+  "model_path": "models\\final_model.joblib"
+}

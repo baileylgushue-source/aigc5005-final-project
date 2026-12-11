@@ -1,0 +1,12 @@
+AIGC5005 Final Project rebuilt package
+Includes:
+- Existing project source and Part 1 SCOPE.md
+- Restored original blank templates in templates/SCOPE.md, templates/DATA.md, templates/REPORT.md
+- Completed DATA.md and integrated REPORT.md draft
+- Part 2 training/evaluation implementation and tests
+- Actual supplied Part 2 reports: model_comparison.csv, final_results.json, error_analysis.csv
+- Part 2 report contribution and Part 3 handoff
+Not included:
+- models/final_model.joblib (not present in the uploaded project archives; regenerate with python train.py or copy from the user's local run)
+Dataset:
+- AdvPIIBench is downloaded from Hugging Face at the pinned revision on training.
