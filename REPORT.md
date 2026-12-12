@@ -1,4 +1,4 @@
-# AI-Assisted Personal Information Detection for Nonprofit Organizations: technical report
+# AI-Assisted Personal Information Detection for Nonprofit Organizations: Technical Report
 
 ## Summary
 
@@ -12,11 +12,36 @@ The supported decision is whether a text should receive further human privacy re
 
 ## Data availability and quality
 
-The project uses AdvPIIBench from Hugging Face, revision `02741d9f99a91b8fdcf48f4316a2c73be7a7449a`, with CC BY 4.0 recorded in the Part 1 scope. The original dataset contains 104,728 rows and six columns. The recorded original class counts are 80,936 positive, 22,560 negative and 1,232 hard negative. The Part 2 cleaning process removed duplicate text and retained 103,630 rows.
+The project uses AdvPIIBench from Hugging Face, revision `02741d9f99a91b8fdcf48f4316a2c73be7a7449a`, with CC BY 4.0 recorded in the Part 1 scope. The original dataset contains 104,728 rows and six columns. The recorded original class counts are 80,936 positive, 22,560 negative and 1,232 hard negative. The original dataset was inspected during Part 1. No missing values or empty text entries were found. A total of 1,098 repeated text entries were removed, leaving 103,630 rows.
+
+The cleaned dataset contains:
+
+| Label | Meaning | Count |
+|---|---|---:|
+| 1 | Contains PII | 79,838 |
+| 0 | Does not contain PII | 23,792 |
+
+Approximately 77% of the entries contain PII, meaning the dataset is imbalanced. No conflicting labels for identical text or remaining duplicate text entries were found.
 
 The input is `llm_input`; the target is derived from `category` (`positive` → 1; `negative` and `hard negative` → 0). `input_id` is used for grouped splitting rather than as a predictive feature. Annotation fields and identifiers are not used as inference-time text features. The dataset creators' annotations are treated as the label source; the team did not independently validate every label.
 
-The fixed grouped split uses seed 42 and `input_id` as the grouping key. It contains 61,092 training rows, 22,256 validation rows and 20,282 test rows. The recorded data fingerprint is `e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca`.
+The fixed grouped split uses seed 42 and `input_id` as the grouping key. It contains 61,092 training rows, 22,256 validation rows and 20,282 test rows. Part 1 confirmed that no input IDs overlap between the three splits.
+
+### Dataset fingerprint verification
+
+The original Part 1 cleaned dataset fingerprint is:
+
+`314c79c40ba23a1a4b8abb996d8dfae2a98c4f467652336680e220f4293f9cd8`
+
+The historical Part 2 training fingerprint is:
+
+`e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca`
+
+Both fingerprints were reproduced using the same 103,630 cleaned rows. The difference was caused by operating system CSV line endings rather than a demonstrated difference in the dataset.
+
+The fingerprint function was updated to explicitly use LF line endings so that future fingerprints are consistent across operating systems.
+
+The historical Part 2 fingerprint and evaluation results remain unchanged. See DATA.md for further details.
 
 The Part 1 scope reports that the dataset examples are synthetic and generated using Faker through Microsoft Presidio, rather than real-person data. However, synthetic AI prompts are not representative evidence for actual nonprofit reports. Approved and appropriately anonymized Philantrix data would be needed for domain evaluation before any operational use.
 
@@ -33,6 +58,10 @@ Part 2 compared:
 - Character TF-IDF + SGD.
 
 Logistic Regression was selected because its validation metrics tied the more complex approaches to the reported precision, recall and F1 precision. It is the simpler deployment choice. The PyTorch model's reported metric standard deviations across three seeds are zero (precision SD approximately `1.36e-16`); this observed spread should be interpreted cautiously and does not alone prove broad robustness. The other candidate models were each reported as single runs, not cross-validated.
+
+### Configuration, tracking and model versioning
+
+*To be completed by Part 3.*
 
 ## Baseline and final results
 
@@ -87,6 +116,12 @@ The selected model's operating threshold is `0.008834297652651372`. Part 3 and P
 | Seed-spread uncertainty | PyTorch metrics show zero standard deviation across three seeds; other models have one run each. | Medium impact on confidence in model stability. | Verify independent seeded runs and repeat selected candidates with multiple seeds or grouped cross-validation. |
 | Missing model artifact in transfer package | Training log confirms a local model save, but the uploaded project archives did not include the binary. | High impact on integration until transferred. | Copy the real `models/final_model.joblib` into the shared project, hash it and smoke-test loading. |
 
+Additional considerations from Part 1:
+
+- Class imbalance may influence model predictions. Performance should be evaluated for both labels.
+- Personal information may still be missed in real nonprofit documents, despite the observed test recall. Human oversight remains necessary.
+- Dataset privacy conditions and team approval must be confirmed before any future use of sponsor data.
+
 ## Plan for the capstone
 
 1. Complete Part 3 configuration, experiment tracking and immutable model versioning.
@@ -97,7 +132,7 @@ The selected model's operating threshold is `0.008834297652651372`. Part 3 and P
 
 ## Team and sources
 
-Part 1 project scope records Bailey Gushue as the Part 1 owner. The project plan assigns Part 2 (model training/evaluation), Part 3 (configuration/tracking/versioning) and Part 4 (application/deployment) to team members to be confirmed. Complete the final team roster and each person's GitHub username/role before submission.
+Part 1 project scope records Bailey Gushue as the Part 1 owner. Part 1 included dataset loading, cleaning, feature and target selection, grouped splitting, data quality checks, testing and documentation. The project plan assigns Part 2 (model training/evaluation), Part 3 (configuration/tracking/versioning) and Part 4 (application/deployment) to team members to be confirmed. Complete the final team roster and each person's GitHub username/role before submission.
 
 Sources:
 - AdvPIIBench dataset: https://huggingface.co/datasets/roei-ar/AdvPIIBench
