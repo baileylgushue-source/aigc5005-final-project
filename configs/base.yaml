@@ -1,0 +1,7 @@
+split:
+  seed: 42
+
+paths:
+  reports: reports
+  models: models
+  

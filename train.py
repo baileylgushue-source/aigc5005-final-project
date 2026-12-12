@@ -14,6 +14,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import yaml
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression, SGDClassifier
@@ -34,9 +35,12 @@ from pii_detector.modeling import (  # noqa: E402
 )
 from pii_detector.split import split_data  # noqa: E402
 
-REPORTS = ROOT / "reports"
-MODELS = ROOT / "models"
-SEED = 42
+with (ROOT / "configs" / "base.yaml").open(encoding="utf-8") as config_file:
+    settings = yaml.safe_load(config_file)
+
+REPORTS = ROOT / settings["paths"]["reports"]
+MODELS = ROOT / settings["paths"]["models"]
+SEED = settings["split"]["seed"]
 
 
 def _metrics_for_estimator(estimator, train_x, train_y, val_x, val_y):
