@@ -34,6 +34,7 @@ from pii_detector.modeling import (  # noqa: E402
     train_torch_mlp,
 )
 from pii_detector.split import split_data  # noqa: E402
+from pii_detector.tracking import record_run  # noqa: E402
 
 config_path = ROOT / os.environ.get("PII_CONFIG", "configs/base.yaml")
 with config_path.open(encoding="utf-8") as config_file:
@@ -63,6 +64,26 @@ def run_training() -> dict:
     print(f"Data fingerprint: {data_fingerprint(cleaned)}")
 
     train, validation, test = split_data(cleaned, seed=SEED)
+    training_fingerprint = data_fingerprint(train)
+
+    def log_experiment(
+        approach, metrics, threshold, *, seed=None, split="validation",
+        artifact_path=None,
+    ):
+        record_run(
+            REPORTS,
+            approach=approach,
+            split=split,
+            settings={
+                **settings,
+                "decision_threshold": float(threshold),
+                "initialization_seed": seed,
+            },
+            training_data_fingerprint=training_fingerprint,
+            metrics=metrics,
+            artifact_path=artifact_path,
+        )
+
     X_train, y_train = get_features_target(train)
     X_val, y_val = get_features_target(validation)
     X_test, y_test = get_features_target(test)
@@ -88,6 +109,7 @@ def run_training() -> dict:
     baseline_probabilities = baseline_predictions.astype(float)
     baseline_metrics = classification_metrics(y_val, baseline_probabilities, 0.5)
     results = [{"model": "Majority-class baseline", **baseline_metrics}]
+    log_experiment("Majority-class baseline", baseline_metrics, 0.5)
 
     # Approach 1: word TF-IDF with logistic regression.
     logistic, _, logistic_threshold, logistic_metrics = _metrics_for_estimator(
@@ -100,6 +122,7 @@ def run_training() -> dict:
         y_val,
     )
     results.append({"model": "TF-IDF + Logistic Regression", **logistic_metrics})
+    log_experiment("TF-IDF + Logistic Regression", logistic_metrics, logistic_threshold)
 
     # Approach 2: PyTorch MLP with multiple seeds on the same split.
     torch_runs = []
@@ -110,6 +133,7 @@ def run_training() -> dict:
         probabilities = torch_predict_proba(model, val_word)[:, 1]
         threshold = choose_threshold(y_val, probabilities)
         metrics = classification_metrics(y_val, probabilities, threshold)
+        log_experiment("PyTorch TF-IDF MLP", metrics, threshold, seed=seed)
         torch_runs.append(metrics)
         torch_models.append((model, threshold, metrics, seed))
 
@@ -134,6 +158,7 @@ def run_training() -> dict:
         y_val,
     )
     results.append({"model": "Character TF-IDF + SGD", **char_metrics})
+    log_experiment("Character TF-IDF + SGD", char_metrics, char_threshold)
 
     # Select the final model using validation metrics.
     candidates = [
@@ -222,6 +247,14 @@ def run_training() -> dict:
 
     model_path = MODELS / "final_model.joblib"
     joblib.dump(final_model, model_path)
+    log_experiment(
+        selected_name,
+        test_metrics,
+        artifact["threshold"],
+        seed=artifact.get("seed"),
+        split="test",
+        artifact_path=str(model_path.relative_to(ROOT)),
+    )
 
     # Analyze errors on the validation set.
     val_probabilities = (
@@ -279,6 +312,7 @@ def run_training() -> dict:
     summary = {
         "dataset": "AdvPIIBench",
         "data_fingerprint": data_fingerprint(cleaned),
+        "training_data_fingerprint": training_fingerprint,
         "split_seed": SEED,
         "split_rows": {
             "train": len(train),
