@@ -10,11 +10,11 @@ from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
     f1_score,
+    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
 )
-from sklearn.metrics import precision_recall_curve
 from torch import nn
 
 

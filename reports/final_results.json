@@ -1,6 +1,7 @@
 {
   "dataset": "AdvPIIBench",
   "data_fingerprint": "e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca",
+  "training_data_fingerprint": "717ccf3ba4baabdfa10b2f9f817e741c38c94c813a20ef454201231839335e67",
   "split_seed": 42,
   "split_rows": {
     "train": 61092,
@@ -8,7 +9,7 @@
     "test": 20282
   },
   "selected_model": "TF-IDF + Logistic Regression",
-  "selected_threshold": 0.008834297652651372,
+  "selected_threshold": 0.008834297530589478,
   "candidate_validation_metrics": {
     "TF-IDF + Logistic Regression": {
       "precision": 0.8000091320031049,
@@ -36,7 +37,7 @@
     "recall": 1.0,
     "f1": 0.8888945258992441,
     "accuracy": 0.8031991373112869,
-    "threshold": 0.008834297652651372,
+    "threshold": 0.008834297530589478,
     "average_precision": 0.9993576895425735,
     "roc_auc": 0.9975668961916089
   },
@@ -45,7 +46,7 @@
     "recall": 1.0,
     "f1": 0.874443505212736,
     "accuracy": 0.7802978010058179,
-    "threshold": 0.008834297652651372,
+    "threshold": 0.008834297530589478,
     "average_precision": 0.9987966952839457,
     "roc_auc": 0.9958445738117102
   },
@@ -59,8 +60,11 @@
     "accuracy_mean": 0.8031991373112869,
     "accuracy_std": 0.0
   },
-  "error_counts": {
+  "error_analysis_split": "validation",
+  "error_analysis_rows": 50,
+  "validation_error_counts": {
     "false_positive": 4380
   },
-  "model_path": "models\\final_model.joblib"
+  "model_path": "registry\\20261212T162016Z-ed1a103c68664db5a3d5a0f112d3ef98\\model.joblib",
+  "model_version": "20261212T162016Z-ed1a103c68664db5a3d5a0f112d3ef98"
 }

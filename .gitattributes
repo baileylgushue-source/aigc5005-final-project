@@ -1,0 +1,9 @@
+.gitattributes text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+.env.example text eol=lf
+*.joblib binary

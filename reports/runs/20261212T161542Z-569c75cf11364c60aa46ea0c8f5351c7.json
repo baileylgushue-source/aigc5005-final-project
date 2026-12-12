@@ -1,0 +1,68 @@
+{
+  "run_id": "569c75cf11364c60aa46ea0c8f5351c7",
+  "recorded_at": "2026-12-12T16:15:42.127268+00:00",
+  "approach": "TF-IDF + Logistic Regression",
+  "evaluation_split": "validation",
+  "settings": {
+    "split": {
+      "seed": 42
+    },
+    "paths": {
+      "reports": "reports",
+      "models": "models",
+      "registry": "registry"
+    },
+    "models": {
+      "word_tfidf": {
+        "lowercase": true,
+        "strip_accents": "unicode",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "min_df": 2,
+        "max_features": 50000,
+        "sublinear_tf": true
+      },
+      "logistic_regression": {
+        "max_iter": 1000,
+        "class_weight": "balanced",
+        "solver": "liblinear"
+      },
+      "torch_seeds": [
+        42,
+        43,
+        44
+      ],
+      "char_tfidf": {
+        "analyzer": "char",
+        "ngram_range": [
+          3,
+          5
+        ],
+        "min_df": 2,
+        "max_features": 50000,
+        "sublinear_tf": true
+      },
+      "sgd": {
+        "loss": "log_loss",
+        "max_iter": 30,
+        "tol": 0.001,
+        "class_weight": "balanced"
+      }
+    },
+    "decision_threshold": 0.008834297530589478,
+    "initialization_seed": null
+  },
+  "training_data_fingerprint": "717ccf3ba4baabdfa10b2f9f817e741c38c94c813a20ef454201231839335e67",
+  "metrics": {
+    "precision": 0.8000091320031049,
+    "recall": 1.0,
+    "f1": 0.8888945258992441,
+    "accuracy": 0.8031991373112869,
+    "threshold": 0.008834297530589478,
+    "average_precision": 0.9993576895425735,
+    "roc_auc": 0.9975668961916089
+  },
+  "artifact_path": null
+}
