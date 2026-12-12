@@ -4,6 +4,7 @@ split:
 paths:
   reports: reports
   models: models
+  registry: registry
 
 models:
   word_tfidf:

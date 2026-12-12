@@ -33,6 +33,7 @@ from pii_detector.modeling import (  # noqa: E402
     torch_predict_proba,
     train_torch_mlp,
 )
+from pii_detector.registry import save_model  # noqa: E402
 from pii_detector.split import split_data  # noqa: E402
 from pii_detector.tracking import record_run  # noqa: E402
 
@@ -42,6 +43,7 @@ with config_path.open(encoding="utf-8") as config_file:
 
 REPORTS = ROOT / settings["paths"]["reports"]
 MODELS = ROOT / settings["paths"]["models"]
+REGISTRY = ROOT / settings["paths"]["registry"]
 SEED = settings["split"]["seed"]
 
 
@@ -247,13 +249,23 @@ def run_training() -> dict:
 
     model_path = MODELS / "final_model.joblib"
     joblib.dump(final_model, model_path)
+    registered_model_path = save_model(
+        REGISTRY,
+        final_model,
+        approach=selected_name,
+        threshold=float(artifact["threshold"]),
+        settings={**settings, "initialization_seed": artifact.get("seed")},
+        training_data_fingerprint=training_fingerprint,
+        validation_metrics=candidate_metrics[selected_name],
+        test_metrics=test_metrics,
+    )
     log_experiment(
         selected_name,
         test_metrics,
         artifact["threshold"],
         seed=artifact.get("seed"),
         split="test",
-        artifact_path=str(model_path.relative_to(ROOT)),
+        artifact_path=str(registered_model_path.relative_to(ROOT)),
     )
 
     # Analyze errors on the validation set.
@@ -338,7 +350,8 @@ def run_training() -> dict:
         "error_analysis_split": "validation",
         "error_analysis_rows": int(len(worst_predictions)),
         "validation_error_counts": errors.error_type.value_counts().to_dict(),
-        "model_path": str(model_path.relative_to(ROOT)),
+        "model_path": str(registered_model_path.relative_to(ROOT)),
+        "model_version": registered_model_path.parent.name,
     }
     (REPORTS / "final_results.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"
@@ -347,7 +360,7 @@ def run_training() -> dict:
     print("\nValidation comparison:")
     print(comparison.to_string(index=False))
     print("\nFinal test metrics:", json.dumps(test_metrics, indent=2))
-    print(f"Saved model: {model_path}")
+    print(f"Saved model version: {registered_model_path}")
     print(f"Saved reports in: {REPORTS}")
     return summary
 
