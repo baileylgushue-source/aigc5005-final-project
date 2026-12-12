@@ -45,6 +45,6 @@ def data_fingerprint(df):
 
     data = df[["uid", "input_id", "llm_input", "contains_pii"]]
     data = data.sort_values("uid")
-    content = data.to_csv(index=False)
+    content = data.to_csv(index=False, lineterminator="\n")
 
     return hashlib.sha256(content.encode("utf-8")).hexdigest()

@@ -6,15 +6,17 @@ The dataset used for this project is AdvPIIBench, created by Roei Arpaly and Yon
 
 Source: https://huggingface.co/datasets/roei-ar/AdvPIIBench
 
-The dataset is publicly available under the CC BY 4.0 licence, which allows reuse and modification with attribution. It is loaded directly from Hugging Face using Python and pandas.
+The dataset is publicly available under the CC BY 4.0 licence, which allows reuse and modification with attribution. It is loaded directly from Hugging Face using pandas.read_parquet().
 
 Dataset revision: 02741d9f99a91b8fdcf48f4316a2c73be7a7449a
 
 ## Kind of data
 
-This is a publicly available synthetic dataset being used as a stand-in for nonprofit documents. The dataset contains realistic written text with and without artificially generated personal information.
+This is a publicly available synthetic dataset being used as a stand-in for nonprofit documents. It contains AI prompts with and without artificially generated personal information, including negative and hard-negative examples.
 
-No sponsor data is being used.
+According to the project scope, the personal information was generated using Faker through Microsoft Presidio.
+
+No sponsor data or real Philantrix participant records are being used.
 
 ## Size and columns
 
@@ -45,6 +47,17 @@ The original categories were compared against the PII annotations, and no incons
 
 The original dataset was inspected for missing values, duplicate entries, conflicting labels and unusual text lengths.
 
+Original class distribution:
+
+| Category | Rows |
+|----------|-----:|
+| Positive | 80,936 |
+| Negative | 22,560 |
+| Hard negative | 1,232 |
+| Total | 104,728 |
+
+Data quality checks:
+
 - Missing values: 0
 - Duplicate row identifiers: 0
 - Duplicate text entries removed: 1,098
@@ -72,6 +85,8 @@ The data was divided into training, validation and testing sets using input_id t
 
 No input IDs overlap between the three sets.
 
+The completed Part 2 training run also reports 103,630 cleaned rows and the same split sizes.
+
 ## Bias and privacy
 
 The dataset only contains English text and may not represent other languages, writing styles or the types of documents used by nonprofit organizations.
@@ -80,7 +95,11 @@ The majority of entries contain personal information, which may not reflect how 
 
 According to the dataset creators, all PII is artificially generated and does not refer to real individuals.
 
+The Part 2 false-positive examples demonstrate that the model can confuse discussions of sensitive topics with actual disclosure of identifying information.
+
 The model may perform differently when presented with real nonprofit documents. Its predictions should support human review rather than determine whether a document is completely safe to share.
+
+Any future evaluation using sponsor data must receive approval and follow appropriate anonymization, access controls and retention policies.
 
 ## Fingerprint
 
@@ -88,20 +107,39 @@ SHA-256 fingerprint of the cleaned dataset:
 
 314c79c40ba23a1a4b8abb996d8dfae2a98c4f467652336680e220f4293f9cd8
 
-SHA-256 fingerprint of the training data:
+Original SHA-256 fingerprint of the training data recorded in Part 1:
 
 6dfe4730f314f20b99b376a9db494e80824005c57eef6ea9e71af7bc0dc75595
 
-These fingerprints allow the team to verify that the same data is being used when training and evaluating models.
+Historical fingerprint recorded by the completed Part 2 training run:
+
+e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca
+
+### Fingerprint verification
+
+The fingerprint function selects uid, input_id, llm_input and contains_pii, sorts the data by uid, converts it to CSV format and generates a SHA-256 hash.
+
+The difference between the Part 1 and Part 2 cleaned dataset fingerprints was investigated on December 12, 2026.
+
+Both fingerprints were successfully reproduced using the same 103,630 cleaned rows. The difference was caused by CSV line endings:
+
+- Mac/Linux uses LF (\n).
+- Windows uses CRLF (\r\n).
+
+The fingerprint function in src/pii_detector/data.py was updated to explicitly use lineterminator="\n" so that future fingerprints are consistent across operating systems.
+
+The historical Part 2 fingerprint is preserved in reports/final_results.json to maintain an accurate record of the completed training run. Future experiment tracking and model versioning should use the standardized fingerprint function.
+
+No changes were made to the dataset cleaning process, split sizes or historical model evaluation results as part of this fix.
 
 ## Confidentiality statement
 
-The repository is intended to contain project code, documentation, configuration files, model files and evaluation results.
+The repository is intended to contain project code, documentation, configuration files, model files and benchmark-derived evaluation results.
 
-No confidential sponsor documents, real participant records or private organizational information will be included.
+No confidential sponsor documents, real participant records, credentials, .env files or private organizational information will be included.
 
 The raw dataset is excluded from Git and can be retrieved from its public source using the data loading script.
 
 Only synthetic examples should be entered into the public demonstration application.
 
-Team confirmation of this confidentiality statement is pending.
+Team confirmation of this confidentiality statement is pending. Team and sponsor approval must be obtained before any future use of sponsor data.
