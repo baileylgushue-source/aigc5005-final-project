@@ -1,12 +1,11 @@
 import numpy as np
 import pytest
-
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from pii_detector.modeling import (
     TorchTextClassifier,
-    classification_metrics,
     choose_threshold,
+    classification_metrics,
     train_torch_mlp,
 )
 

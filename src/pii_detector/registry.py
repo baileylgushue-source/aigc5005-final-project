@@ -3,7 +3,7 @@
 import hashlib
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 from uuid import uuid4
@@ -28,7 +28,7 @@ def save_model(
     test_metrics: dict,
 ) -> Path:
     """Save a new version and return its model file path."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     model_version = f"{now:%Y%m%dT%H%M%SZ}-{uuid4().hex}"
     registry_dir.mkdir(parents=True, exist_ok=True)
 

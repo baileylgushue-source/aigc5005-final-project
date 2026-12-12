@@ -23,9 +23,9 @@ from sklearn.linear_model import LogisticRegression, SGDClassifier
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from pii_detector.data import clean_data, data_fingerprint, load_data  # noqa: E402
-from pii_detector.features import get_features_target  # noqa: E402
-from pii_detector.modeling import (  # noqa: E402
+from pii_detector.data import clean_data, data_fingerprint, load_data
+from pii_detector.features import get_features_target
+from pii_detector.modeling import (
     SklearnTextClassifier,
     TorchTextClassifier,
     choose_threshold,
@@ -33,9 +33,9 @@ from pii_detector.modeling import (  # noqa: E402
     torch_predict_proba,
     train_torch_mlp,
 )
-from pii_detector.registry import save_model  # noqa: E402
-from pii_detector.split import split_data  # noqa: E402
-from pii_detector.tracking import record_run  # noqa: E402
+from pii_detector.registry import save_model
+from pii_detector.split import split_data
+from pii_detector.tracking import record_run
 
 config_path = ROOT / os.environ.get("PII_CONFIG", "configs/base.yaml")
 with config_path.open(encoding="utf-8") as config_file:
@@ -51,8 +51,11 @@ def _metrics_for_estimator(estimator, train_x, train_y, val_x, val_y):
     estimator.fit(train_x, train_y)
     probabilities = estimator.predict_proba(val_x)[:, 1]
     threshold = choose_threshold(val_y, probabilities)
-    return estimator, probabilities, threshold, classification_metrics(
-        val_y, probabilities, threshold
+    return (
+        estimator,
+        probabilities,
+        threshold,
+        classification_metrics(val_y, probabilities, threshold),
     )
 
 
@@ -69,7 +72,12 @@ def run_training() -> dict:
     training_fingerprint = data_fingerprint(train)
 
     def log_experiment(
-        approach, metrics, threshold, *, seed=None, split="validation",
+        approach,
+        metrics,
+        threshold,
+        *,
+        seed=None,
+        split="validation",
         artifact_path=None,
     ):
         record_run(
@@ -115,9 +123,7 @@ def run_training() -> dict:
 
     # Approach 1: word TF-IDF with logistic regression.
     logistic, _, logistic_threshold, logistic_metrics = _metrics_for_estimator(
-        LogisticRegression(
-            **model_settings["logistic_regression"], random_state=SEED
-        ),
+        LogisticRegression(**model_settings["logistic_regression"], random_state=SEED),
         train_word,
         y_train,
         val_word,
@@ -229,9 +235,9 @@ def run_training() -> dict:
     # Evaluate the selected model once on the held-out test set.
     test_matrix = artifact["vectorizer"].transform(X_test)
     if artifact["kind"] == "torch":
-        test_probabilities = torch_predict_proba(
-            artifact["estimator"], test_matrix
-        )[:, 1]
+        test_probabilities = torch_predict_proba(artifact["estimator"], test_matrix)[
+            :, 1
+        ]
     else:
         test_probabilities = artifact["estimator"].predict_proba(test_matrix)[:, 1]
     test_metrics = classification_metrics(
@@ -348,7 +354,7 @@ def run_training() -> dict:
         "test_metrics": test_metrics,
         "torch_seed_spread": torch_summary,
         "error_analysis_split": "validation",
-        "error_analysis_rows": int(len(worst_predictions)),
+        "error_analysis_rows": len(worst_predictions),
         "validation_error_counts": errors.error_type.value_counts().to_dict(),
         "model_path": str(registered_model_path.relative_to(ROOT)),
         "model_version": registered_model_path.parent.name,

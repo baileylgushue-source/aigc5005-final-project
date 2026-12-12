@@ -1,7 +1,7 @@
 """Save experiment results as individual JSON records."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,7 +20,7 @@ def record_run(
     runs_dir = reports_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
 
-    recorded_at = datetime.now(timezone.utc)
+    recorded_at = datetime.now(UTC)
     run_id = uuid4().hex
     record = {
         "run_id": run_id,
