@@ -104,10 +104,10 @@ operational use. See the [model card](registry/20261212T162016Z-ed1a103c68664db5
 The [hosted implementation](https://huggingface.co/spaces/Janmesh8/aigc5005-pii-checker/tree/main)
 uses free ZeroGPU hardware. It loads the same registered model and applies
 the learned weights and threshold using PyTorch for GPU scoring. The Space
-uses Python 3.10 and scikit-learn 1.7.2, while the training environment used
-Python 3.11 and scikit-learn 1.9.1. Loading across versions produced a
-compatibility warning. The two examples above agreed across environments.
-These spot checks establish only limited agreement.
+is configured for Python 3.12.12, while training used Python 3.11.
+Both environments pin scikit-learn 1.9.1, NumPy 2.4.6 and joblib 1.6.0.
+The upgraded demo reproduced the two results above and rejected blank input.
+These checks cover only three inputs.
 
 ## Team
 
