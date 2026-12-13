@@ -1,0 +1,43 @@
+{
+  "evaluation_split": "validation",
+  "validation_rows": 22256,
+  "training_data_fingerprint": "6dfe4730f314f20b99b376a9db494e80824005c57eef6ea9e71af7bc0dc75595",
+  "original_version": "20261212T162016Z-ed1a103c68664db5a3d5a0f112d3ef98",
+  "optimized_version": "20261213T030405Z-86bb1b40b55449078d4e0924c32452df",
+  "optimization_settings": {
+    "min_precision": 0.8,
+    "min_recall": 0.95,
+    "beta": 1.5
+  },
+  "original_metrics": {
+    "precision": 0.8000091320031049,
+    "recall": 1.0,
+    "f1": 0.8888945258992441,
+    "accuracy": 0.8031991373112869,
+    "threshold": 0.008834297530589478,
+    "average_precision": 0.9993576895425735,
+    "roc_auc": 0.9975668961916089,
+    "f_beta": 0.9285752141316711,
+    "true_negatives": 355,
+    "false_positives": 4380,
+    "false_negatives": 0,
+    "true_positives": 17521
+  },
+  "optimized_metrics": {
+    "precision": 0.9819885946586867,
+    "recall": 0.9926374065407225,
+    "f1": 0.9872842870118075,
+    "accuracy": 0.9798705966930266,
+    "threshold": 0.11895276028207317,
+    "average_precision": 0.9993576895425735,
+    "roc_auc": 0.9975668961916089,
+    "f_beta": 0.9893363321708463,
+    "true_negatives": 4416,
+    "false_positives": 319,
+    "false_negatives": 129,
+    "true_positives": 17392
+  },
+  "test_evaluated": false,
+  "retrained": false,
+  "run_record": "reports/runs/20261213T030408Z-8c3c535a529f4b6490c6bb679a40f112.json"
+}

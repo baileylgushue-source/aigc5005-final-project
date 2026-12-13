@@ -25,7 +25,7 @@ def save_model(
     settings: dict,
     training_data_fingerprint: str,
     validation_metrics: dict,
-    test_metrics: dict,
+    test_metrics: dict | None,
 ) -> Path:
     """Save a new version and return its model file path."""
     now = datetime.now(UTC)
@@ -58,6 +58,9 @@ def save_model(
         encoding="utf-8",
     )
 
+    label = "Validation" if test_metrics is None else "Test"
+    scores = validation_metrics if test_metrics is None else test_metrics
+    note = "No test evaluation for this version.\n\n" if test_metrics is None else ""
     card = (
         "# PII detector model card\n\n"
         "## Intended use\n\n"
@@ -70,9 +73,10 @@ def save_model(
         "nonprofit documents.\n\n"
         f"Training data SHA-256: `{training_data_fingerprint}`.\n\n"
         "## Results\n\n"
-        f"- Test precision: {test_metrics['precision']:.4f}\n"
-        f"- Test recall: {test_metrics['recall']:.4f}\n"
-        f"- Test F1: {test_metrics['f1']:.4f}\n\n"
+        f"- {label} precision: {scores['precision']:.4f}\n"
+        f"- {label} recall: {scores['recall']:.4f}\n"
+        f"- {label} F1: {scores['f1']:.4f}\n\n"
+        f"{note}"
         "## Limits\n\n"
         "The benchmark contains synthetic English prompts. "
         "Performance on real nonprofit documents remains unverified. "
