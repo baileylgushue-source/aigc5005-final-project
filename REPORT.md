@@ -1,142 +1,136 @@
-# AI-Assisted Personal Information Detection for Nonprofit Organizations: Technical Report
+# AI-Assisted Personal Information Detection for Nonprofit Organizations
 
 ## Summary
 
-Part 1 established the project scope, dataset access and grouped-split foundation. Part 2 implemented a trivial baseline and three modelling approaches, selected TF-IDF + Logistic Regression using validation results, and evaluated it once on the held-out test set. The selected model achieved test recall **1.0000**, precision **0.7769**, F1 **0.8744** and accuracy **0.7803**. The scope's recall target (at least 95%) was met, but its precision target (at least 80%) was not; therefore the current result is **feasible with conditions for further research, not ready for operational use**. Part 3 configuration/tracking/versioning and Part 4 application/deployment sections remain for their owners to complete.
+**The current model falls short of the feasibility criteria in [SCOPE.md](SCOPE.md).** On 20,282 held-out synthetic passages, it achieved 100% recall and 77.69% precision against targets of 95% and 80%, flagging 98.48% of all passages for review. We recommend a limited follow-up study with approved nonprofit examples and a revised threshold before Philantrix considers using the checker in its workflow.
 
 ## Problem and capstone link
 
-Nonprofit organizations may handle documents containing personal information such as names, phone numbers and email addresses. Manual review before sharing can be time-consuming, and personal information may be overlooked. This prototype investigates whether text can be flagged for additional privacy review. It is a potential Philantrix capstone direction, not a deployed sponsor solution.
+Nonprofit staff may need to check reports for names, phone numbers or email addresses before sharing them. A missed disclosure could expose a participant’s information. False alarms also matter because each one asks a staff member to read another passage.
 
-The supported decision is whether a text should receive further human privacy review. A missed disclosure could contribute to a privacy incident; a false alarm creates unnecessary review work. The system is not intended to guarantee that a document is safe or to replace human review.
+Our prototype asks whether text classification can help staff prioritize passages for a closer look. It gives one decision per passage. A reviewer must locate any sensitive details, decide what to remove and authorize release. We used fictional examples in the demo and had no access to confidential Philantrix documents.
 
 ## Data availability and quality
 
-The project uses AdvPIIBench from Hugging Face, revision `02741d9f99a91b8fdcf48f4316a2c73be7a7449a`, with CC BY 4.0 recorded in the Part 1 scope. The original dataset contains 104,728 rows and six columns. The recorded original class counts are 80,936 positive, 22,560 negative and 1,232 hard negative. The original dataset was inspected during Part 1. No missing values or empty text entries were found. A total of 1,098 repeated text entries were removed, leaving 103,630 rows.
+We loaded Roei Arpaly and Yoni Birman’s [AdvPIIBench](https://huggingface.co/datasets/roei-ar/AdvPIIBench) from Hugging Face under CC BY 4.0. The [loader](src/pii_detector/data.py) reads the Parquet file with pandas at revision `02741d9f99a91b8fdcf48f4316a2c73be7a7449a`. The six original columns describe synthetic AI prompts and their annotations. The dataset included 80,936 positive, 22,560 negative and 1,232 hard-negative examples.
 
-The cleaned dataset contains:
+| Data quality check | Finding |
+|---|---|
+| Original rows | 104,728 |
+| Missing values or empty text | None found |
+| Repeated passages removed | 1,098 |
+| Cleaned rows | 103,630 |
+| Positive / negative after cleaning | 79,838 / 23,792 |
 
-| Label | Meaning | Count |
-|---|---|---:|
-| 1 | Contains PII | 79,838 |
-| 0 | Does not contain PII | 23,792 |
+About 77% of the cleaned examples contain labelled PII. A classifier that flags every passage can therefore earn a high F1 score while saving reviewers no work. Hard negatives are especially useful because they resemble personal information without a labelled disclosure.
 
-Approximately 77% of the entries contain PII, meaning the dataset is imbalanced. No conflicting labels for identical text or remaining duplicate text entries were found.
-
-The input is `llm_input`; the target is derived from `category` (`positive` → 1; `negative` and `hard negative` → 0). `input_id` is used for grouped splitting rather than as a predictive feature. Annotation fields and identifiers are not used as inference-time text features. The dataset creators' annotations are treated as the label source; the team did not independently validate every label.
-
-The fixed grouped split uses seed 42 and `input_id` as the grouping key. It contains 61,092 training rows, 22,256 validation rows and 20,282 test rows. Part 1 confirmed that no input IDs overlap between the three splits.
+The team found no conflicting labels for identical text and no disagreement between the categories and annotated spans. Both come from the same dataset, so this comparison provides a consistency check. Independent reviewers would still need to establish how well the labels match a nonprofit’s disclosure policy. The prompts may underrepresent real report formats, languages and indirect identifiers.
 
 ### Dataset fingerprint verification
 
-The original Part 1 cleaned dataset fingerprint is:
-
-`314c79c40ba23a1a4b8abb996d8dfae2a98c4f467652336680e220f4293f9cd8`
-
-The historical Part 2 training fingerprint is:
-
-`e497bd6529b0e4d7976204265f04a912d450308d722d449f73aa750a0b9754ca`
-
-Both fingerprints were reproduced using the same 103,630 cleaned rows. The difference was caused by operating system CSV line endings rather than a demonstrated difference in the dataset.
-
-The fingerprint function was updated to explicitly use LF line endings so that future fingerprints are consistent across operating systems.
-
-The historical Part 2 fingerprint and evaluation results remain unchanged. See DATA.md for further details.
-
-The Part 1 scope reports that the dataset examples are synthetic and generated using Faker through Microsoft Presidio, rather than real-person data. However, synthetic AI prompts are not representative evidence for actual nonprofit reports. Approved and appropriately anonymized Philantrix data would be needed for domain evaluation before any operational use.
+The team reproduced two SHA-256 values from the same 103,630 cleaned rows. The difference came from the line endings used during CSV serialization. The [data card](DATA.md#fingerprint) records both full hashes. The updated loader sorts by `uid` and explicitly uses LF line endings, producing a cleaned-data hash beginning `314c79c4`. The earlier run in [final_results.json](reports/final_results.json) records `e497bd65` for the full cleaned dataset and `717ccf3b` for the training subset. A future run should compare the same subset and serialization method before attributing a hash change to new data.
 
 ## Approach and why
 
-The task is binary text classification: detect whether the supplied text contains PII. Recall is important because missing a disclosure is potentially serious; precision and F1 are also important because false positives create manual-review workload.
+We derived `contains_pii` from `category`, mapping positive to 1 and both negative categories to 0. The classifier sees only `llm_input`, the text available at prediction time. The category, target and `pii_spans` would reveal the answer. The row identifier `uid` has no meaning for a new passage, and the benchmark’s `attack_target` is unavailable to the user.
 
-The Part 1 grouped split is appropriate because the dataset contains multiple versions associated with input IDs. Grouping reduces the risk of related versions appearing across training and evaluation sets. The test set was reserved for the final selected-model evaluation.
+Several prompts can share an original `input_id`. We kept each group together using two [grouped splits](src/pii_detector/split.py) with seed 42. The first reserved 40% of groups and the second divided that reserve equally. Group sizes vary, which explains the unequal row counts. The team verified that no group crossed splits.
 
-Part 2 compared:
-- A majority-class trivial baseline.
-- Word-level TF-IDF + Logistic Regression.
-- A PyTorch TF-IDF multilayer perceptron trained with seeds 42, 43 and 44.
-- Character TF-IDF + SGD.
+| Split | Rows | Use |
+|---|---:|---|
+| Training | 61,092 | Fit vocabularies and model parameters |
+| Validation | 22,256 | Compare candidates, choose thresholds and examine errors |
+| Test | 20,282 | Score the selected model once for the reported run |
 
-Logistic Regression was selected because its validation metrics tied the more complex approaches to the reported precision, recall and F1 precision. It is the simpler deployment choice. The PyTorch model's reported metric standard deviations across three seeds are zero (precision SD approximately `1.36e-16`); this observed spread should be interpreted cautiously and does not alone prove broad robustness. The other candidate models were each reported as single runs, not cross-validated.
+We compared an always-positive baseline with three trained approaches. Word TF-IDF with logistic regression gives a simple CPU-friendly model. A PyTorch multilayer perceptron tested whether nonlinear combinations of the same word features improved detection. Character TF-IDF with a linear classifier trained by stochastic gradient descent tested whether short character patterns captured identifiers missed by word features.
+
+For each trained candidate, the [threshold selection code](src/pii_detector/modeling.py) prioritizes recall among validation thresholds achieving at least 80% precision. When several thresholds produce the same maximum recall, it takes the first qualifying threshold in ascending order. This favours a lower cutoff even when a higher cutoff could reduce false alarms at the same recall. We selected logistic regression because its validation recall and F1 tied the alternatives and it requires less inference machinery than the neural network.
 
 ### Configuration, tracking and model versioning
 
-*To be completed by Part 3.*
+[Training](train.py) reads the split seed, output paths, vectorizer settings and model options from [base.yaml](configs/base.yaml). The environment variable `PII_CONFIG` selects an alternate YAML file. The 80% precision floor and 0.01 tie tolerance are still defined in Python. Recording both in future configuration files would make policy changes easier to audit.
+
+The [seven run records](reports/runs/) cover the baseline, logistic regression, three PyTorch seeds, the character model and the final test evaluation. Each stores settings, metrics and a training fingerprint. The [registry](src/pii_detector/registry.py) writes the model, metadata and generated model card into a staging folder before publishing a unique version. Metadata includes library versions, evaluation scores, the threshold and a SHA-256 checksum. The loader checks the file against that checksum before loading it. An automated test confirms that saving twice preserves both versions.
 
 ## Baseline and final results
 
 ### Validation comparison
 
-| Approach | Precision | Recall | F1 | Accuracy | Notes |
+| Approach | Precision | Recall | F1 | Accuracy | Spread |
 |---|---:|---:|---:|---:|---|
-| Trivial majority-class baseline | 0.7872 | 1.0000 | 0.8810 | 0.7872 | Predicts positive for every row |
-| TF-IDF + Logistic Regression | 0.8000 | 1.0000 | 0.8889 | 0.8032 | Selected model |
-| PyTorch TF-IDF MLP (3 seeds) | 0.8000 mean | 1.0000 mean | 0.8889 mean | 0.8032 mean | F1 SD 0.0000; recall SD 0.0000 |
-| Character TF-IDF + SGD | 0.8000 | 1.0000 | 0.8889 | 0.8032 | Effectively tied |
+| Majority class | 0.7872 | 1.0000 | 0.8810 | 0.7872 | Deterministic |
+| Word TF-IDF + logistic regression | 0.8000 | 1.0000 | 0.8889 | 0.8032 | One run |
+| PyTorch MLP, mean of three seeds | 0.8000 | 1.0000 | 0.8889 | 0.8032 | F1 SD 0.0000 |
+| Character TF-IDF + SGD | 0.8000 | 1.0000 | 0.8889 | 0.8032 | One run |
 
-The simple Logistic Regression model improved validation F1 by approximately 0.0079 over the majority-class baseline. The three trained approaches were effectively tied under the project's 0.01 absolute recall/F1 tolerance. The simpler Logistic Regression model was selected.
+The [validation comparison](reports/model_comparison.csv) shows an F1 improvement of 0.0079 over the baseline. All three trained approaches fell within the 0.01 tolerance for both recall and F1. PyTorch seeds 42, 43 and 44 produced the same recall and F1 at the reported precision. That result describes initialization variability on one fixed split. Performance across different document groups remains uncertain.
 
 ### Test score of the chosen model, scored once
 
-| Metric | Test result |
+| Measure | Test result |
 |---|---:|
-| Precision | 0.7769 |
-| Recall | 1.0000 |
-| F1 | 0.8744 |
-| Accuracy | 0.7803 |
+| Precision | 77.69% |
+| Recall | 100.00% |
+| F1 | 87.44% |
+| Accuracy | 78.03% |
 | Average precision | 0.9988 |
 | ROC-AUC | 0.9958 |
-| Validation-selected threshold | 0.0088343 |
+| Validation-selected threshold | 0.008834297530589478 |
 
-The test F1 is approximately 0.0145 below validation F1. Recall of 1.0 means no positive examples were missed in this held-out test evaluation at the selected threshold. Precision of 0.7769 is below the scope target of 0.80. The two-metric success condition is therefore not fully satisfied.
+**Review workload was the limiting factor.** From the full-precision test metrics and row count, we reconstructed 15,517 true positives, 4,456 false positives, 309 true negatives and zero false negatives. A reviewer following every flag would read 19,973 of 20,282 passages. Only 309 passages would avoid priority review. These counts come from the recorded scores, without a second test evaluation.
+
+The high ROC-AUC suggests that the model generally ranked positive examples above negatives. The selected cutoff still flagged 93.52% of negative examples. Precision fell 2.31 percentage points below target. This makes threshold selection a more immediate research question than adding another model.
 
 ### Two findings from the error analysis
 
-The supplied error-analysis CSV contains 50 difficult **validation** examples, all false positives. It is not a random sample of test errors and does not support claims about false-negative patterns.
+The [50 difficult validation examples](reports/error_analysis.csv) were all false positives. We observed two patterns in this selected sample.
 
-1. **Sensitive-topic vocabulary without actual disclosure:** examples discuss account issues, credit-card security, refunds, password resets, passport validity and transaction fees. These subjects relate to sensitive information, but do not necessarily disclose an individual's identifying data.
-2. **Generic, hypothetical or third-party scenarios:** examples discuss a friend's credit-card debt, helping a friend establish a business account, or managing a child's activities. Mentioning another person or a personal topic does not automatically mean that the text contains PII.
+1. **Sensitive subjects can trigger a flag.** A question about checking passport validity received a score of about 0.728 despite giving no passport number. Topic words may resemble those in disclosures.
+2. **References to other people can trigger a flag.** A question about helping a friend open a business account scored about 0.511 without identifying the friend. The word features may capture financial and relationship terms while missing the hypothetical context.
 
-These are qualitative observations from the supplied 50-row sample; no subcategory frequency is claimed because the CSV has no human-coded taxonomy.
+The examples suggest explanations to test. The sample does not establish how often each pattern occurs or which real disclosures the model might miss.
 
 ## Deployment
 
-**Part 4 owner to complete.** The project plan calls for a Gradio application connected to a saved model, environment-based model/settings loading, input validation, clear invalid-input and missing-model messages, and a free public Hugging Face Space where possible. If public deployment is not possible, the local application check must be recorded in `reports/app_check.txt`.
+Open the [public Gradio Space](https://huggingface.co/spaces/Janmesh8/aigc5005-pii-checker), enter fictional text and select **Check text**. The checker rejects blank entries and passages longer than 10,000 characters. To run locally, follow the [installation instructions](README.md), set `PII_MODEL_VERSION` to the version below and run `python app.py`. The app reports a missing model at startup.
 
-The selected model's operating threshold is `0.008834297652651372`. Part 3 and Part 4 must preserve this threshold rather than silently using 0.5. The actual model binary must be present and load-tested before the application can be considered integrated.
+**Deployed version**  
+`20261212T162016Z-ed1a103c68664db5a3d5a0f112d3ef98`
+
+The local application uses Python 3.11 and scikit-learn 1.9.1. A timed local prediction after loading took about 0.052 seconds, within the five-second CPU target for that example. This measurement excludes startup and network time. Both Ruff checks and all 29 test cases passed during integration.
+
+The free [ZeroGPU deployment](https://huggingface.co/spaces/Janmesh8/aigc5005-pii-checker/tree/main) now specifies Python 3.12.12 and scikit-learn 1.9.1. Its PyTorch function applies the saved logistic regression coefficients, intercept and threshold. The earlier deployment loaded the classifier with scikit-learn 1.7.2 and produced a version warning. The upgraded Space pins the training versions of scikit-learn, NumPy and joblib. In three checks, the upgraded Space and the original local run both flagged `Contact alex@example.com`, rejected a blank submission and incorrectly flagged `The meeting starts tomorrow.` These checks confirm basic behaviour. A larger comparison is needed before treating the two runtimes as interchangeable.
+
+A sponsor pilot would need an access-controlled service, an approved data retention policy, a trusted model store and a named reviewer. Staff should keep real participant data out of the public Space. The sponsor should first test a private CPU deployment with the training library versions and verify rollback to a previous model.
 
 ## Technical risks that remain
 
-| Risk | Evidence | Likelihood and impact | What we would do in the first three weeks of the capstone |
+| Risk | Evidence | Likelihood and impact | First three weeks of the capstone |
 |---|---|---|---|
-| False-positive workload | Test precision 0.7769 is below the 0.80 scope target; difficult-example sample contains false positives. | High impact on review workload; likelihood demonstrated in evaluation. | Evaluate thresholds on approved validation data; measure review burden; retain human review. |
-| Domain mismatch | AdvPIIBench contains synthetic AI prompts, not actual nonprofit reports. | High impact; likelihood unknown until domain data is tested. | Request approved, anonymized representative Philantrix documents and run a domain-specific evaluation. |
-| Group leakage or split drift | Related versions may share an `input_id`; Part 1 uses grouped splitting. | High impact if split rules are changed. | Preserve the fixed split and add/retain group-disjointness tests and fingerprint checks. |
-| Threshold/configuration mismatch | Validation-selected threshold is approximately 0.0088343. | Medium-to-high impact if application defaults to 0.5. | Centralize threshold in Part 3 configuration and add an inference regression test. |
-| Seed-spread uncertainty | PyTorch metrics show zero standard deviation across three seeds; other models have one run each. | Medium impact on confidence in model stability. | Verify independent seeded runs and repeat selected candidates with multiple seeds or grouped cross-validation. |
-| Missing model artifact in transfer package | Training log confirms a local model save, but the uploaded project archives did not include the binary. | High impact on integration until transferred. | Copy the real `models/final_model.joblib` into the shared project, hash it and smoke-test loading. |
-
-Additional considerations from Part 1:
-
-- Class imbalance may influence model predictions. Performance should be evaluated for both labels.
-- Personal information may still be missed in real nonprofit documents, despite the observed test recall. Human oversight remains necessary.
-- Dataset privacy conditions and team approval must be confirmed before any future use of sponsor data.
+| Excessive review workload | 98.48% of test passages flagged | Observed, high staff cost | Compare thresholds on validation data and measure minutes per reviewed batch. |
+| Missed disclosures in real documents | Training examples are synthetic prompts | Unknown likelihood, high privacy impact | Obtain approved anonymized examples and retain human release decisions. |
+| Group leakage or changed data | Multiple prompts share an ID and historical hashes differ | Low with current checks, high evaluation impact | Check group separation and compare standardized fingerprints for matching subsets. |
+| Configuration and tracking drift | The precision rule appears in code and the threshold is stored with the model | Possible, high impact on flags | Record the selection policy with each run and test scores just above and below the cutoff. |
+| Runtime incompatibility | The Space warns about a library version mismatch | Observed warning, uncertain prediction impact | Compare scores on a fixed validation sample and align dependencies before a pilot. |
+| Exposure through public input | Anyone can submit text to the demo | Possible, high privacy impact | Keep the demo fictional and restrict pilot access, logging and retention. |
 
 ## Plan for the capstone
 
-1. Complete Part 3 configuration, experiment tracking and immutable model versioning.
-2. Complete Part 4 Gradio application and deployment/local verification.
-3. Obtain approved, appropriately anonymized and representative Philantrix examples, if permitted.
-4. Re-evaluate false-positive workload and context-sensitive errors on the approved domain data.
-5. Reconsider the feasibility verdict if the model cannot achieve the agreed recall and precision targets without an impractical review burden.
+1. **Week 1.** Ask Philantrix for approved anonymized excerpts representing common report types, languages and ambiguous cases. Agree on what counts as a disclosure, how reviewers resolve disagreements and how much review time staff can afford.
+2. **Week 2.** Group examples by source document. On validation data, compare the existing cutoff with one that maximizes precision while retaining at least 95% recall. Track false alarms by document type and measure review time against manual review.
+3. **Week 3.** Freeze the model and cutoff before evaluating on a fresh held-out sample. Compare local and hosted predictions and investigate disagreements. Recommend a supervised pilot only if recall reaches 95%, precision reaches 80%, F1 beats the majority baseline and review time falls within the sponsor’s agreed budget. Otherwise, continue manual review and reassess the approach.
 
 ## Team and sources
 
-Part 1 project scope records Bailey Gushue as the Part 1 owner. Part 1 included dataset loading, cleaning, feature and target selection, grouped splitting, data quality checks, testing and documentation. The project plan assigns Part 2 (model training/evaluation), Part 3 (configuration/tracking/versioning) and Part 4 (application/deployment) to team members to be confirmed. Complete the final team roster and each person's GitHub username/role before submission.
+| Team member | GitHub | Contribution |
+|---|---|---|
+| Bailey Gushue | baileylgushue-source | Scope, environment, data quality, grouped splits, tests and documentation |
+| Yoh Ishigaki | Yoh-Ishigaki | Baselines, training, framework comparison, evaluation, error analysis and model tests |
+| Sarthak Suman | sarthak-suman | Configuration, experiment tracking, model registry, model cards and registry tests |
+| Janmesh Bhavsar | janmesh8-maker | Application, deployment, configuration and app tests, integration review and report compilation |
 
-Sources:
-- AdvPIIBench dataset: https://huggingface.co/datasets/roei-ar/AdvPIIBench
-- Project plan: `5005-FINALE PROJECT PLAN`
-- Dataset and split implementation in this repository (`src/pii_detector/data.py`, `src/pii_detector/split.py`)
-- Model training/evaluation implementation in `train.py` and `src/pii_detector/modeling.py`
-- AI assistance used to draft/revise project documentation and code should be cited in accordance with the course's AI-assistance citation requirements.
+- Roei Arpaly and Yoni Birman, [AdvPIIBench](https://huggingface.co/datasets/roei-ar/AdvPIIBench), CC BY 4.0. The [data card](DATA.md) documents the revision, columns and cleaning decisions.
+- AIGC5005 course [report template](templates/REPORT.md) and the team’s *5005-FINALE PROJECT PLAN* guided the structure and division of work.
+- Project evidence includes the [training results](reports/final_results.json), [deployed model card](registry/20261212T162016Z-ed1a103c68664db5a3d5a0f112d3ef98/MODEL_CARD.md) and [application tests](tests/test_app.py).
+- Software references include [scikit-learn](https://scikit-learn.org/stable/), [PyTorch](https://pytorch.org/docs/stable/), [Gradio](https://www.gradio.app/docs) and [Hugging Face Spaces](https://huggingface.co/docs/hub/spaces).
+- OpenAI ChatGPT and Codex assisted with code, tests, troubleshooting, deployment, interpretation of recorded results and drafting the documentation.
