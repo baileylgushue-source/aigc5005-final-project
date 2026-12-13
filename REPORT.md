@@ -2,9 +2,7 @@
 
 ## Summary
 
-**Version 2 meets the [project targets](SCOPE.md) on validation data.** It achieved 98.20% precision and 99.26% recall on 22,256 synthetic passages. Raising the decision threshold reduced false alarms by 92.72% but introduced 129 missed disclosures. We recommend further evaluation with human reviewers before Philantrix uses the checker for release decisions.
-
-We used the same validation passages to choose the cutoff and measure its performance. Only Version 1 has a held-out test result. Its precision of 77.69% fell below the 80% target, while recall reached 100%.
+The project is feasible with conditions, including continued human review and independent evaluation on approved nonprofit documents before operational use. Version 2 achieved 98.20% precision and 99.26% recall on 22,256 synthetic validation passages, reducing false positives by 92.72% compared with Version 1 while missing 129 passages containing PII. We used the same passages to select and evaluate the threshold, so we still need to test it on unseen nonprofit documents.
 
 ## Problem and capstone link
 
