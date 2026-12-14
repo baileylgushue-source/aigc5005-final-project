@@ -39,3 +39,8 @@ threshold_optimization:
   min_precision: 0.80
   min_recall: 0.95
   beta: 1.5
+  
+model_selection:
+  min_precision: 0.80
+  tie_tolerance: 0.01
+  baseline_threshold: 0.11895276028207317
