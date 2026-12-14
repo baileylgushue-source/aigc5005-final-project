@@ -21,12 +21,17 @@ from torch import nn
 class TorchMLP(nn.Module):
     """Small feed-forward network for TF-IDF text features."""
 
-    def __init__(self, input_size: int, hidden_size: int = 128) -> None:
+    def __init__(
+        self,
+        input_size: int,
+        hidden_size: int = 128,
+        dropout: float = 0.25,
+    ) -> None:
         super().__init__()
         self.layers = nn.Sequential(
             nn.Linear(input_size, hidden_size),
             nn.ReLU(),
-            nn.Dropout(0.25),
+            nn.Dropout(dropout),
             nn.Linear(hidden_size, 1),
         )
 
@@ -81,10 +86,16 @@ def train_torch_mlp(
     epochs: int = 5,
     batch_size: int = 256,
     learning_rate: float = 1e-3,
+    hidden_size: int = 128,
+    dropout: float = 0.25,
 ) -> TorchMLP:
     """Train on CPU in mini-batches to keep memory use bounded."""
     set_seed(seed)
-    model = TorchMLP(train_matrix.shape[1])
+    model = TorchMLP(
+        train_matrix.shape[1],
+        hidden_size=hidden_size,
+        dropout=dropout,
+    )
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
     labels = torch.tensor(np.array(train_labels, copy=True), dtype=torch.float32)
     positive = max(float(labels.sum()), 1.0)

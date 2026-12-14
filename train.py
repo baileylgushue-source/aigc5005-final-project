@@ -102,6 +102,8 @@ def run_training() -> dict:
     y_test = np.asarray(y_test, dtype=int)
 
     model_settings = settings["models"]
+    torch_settings = settings["torch"]
+    selection_settings = settings["model_selection"]
     word_options = dict(model_settings["word_tfidf"])
     word_options["ngram_range"] = tuple(word_options["ngram_range"])
     char_options = dict(model_settings["char_tfidf"])
@@ -137,7 +139,16 @@ def run_training() -> dict:
     torch_models = []
     for seed in model_settings["torch_seeds"]:
         print(f"Training PyTorch MLP (seed={seed})...")
-        model = train_torch_mlp(train_word, y_train, seed=seed)
+        model = train_torch_mlp(
+            train_word,
+            y_train,
+            seed=seed,
+            epochs=torch_settings["epochs"],
+            batch_size=torch_settings["batch_size"],
+            learning_rate=torch_settings["learning_rate"],
+            hidden_size=torch_settings["hidden_layer_size"],
+            dropout=torch_settings["dropout"],
+        )
         probabilities = torch_predict_proba(model, val_word)[:, 1]
         threshold = choose_threshold(y_val, probabilities)
         metrics = classification_metrics(y_val, probabilities, threshold)
@@ -213,7 +224,10 @@ def run_training() -> dict:
         )
     )
 
-    eligible = [candidate for candidate in candidates if candidate[1] >= 0.80]
+    min_precision = selection_settings["min_precision"]
+    tie_tolerance = selection_settings["tie_tolerance"]
+
+    eligible = [candidate for candidate in candidates if candidate[1] >= min_precision]
     pool = eligible if eligible else candidates
     selected = max(pool, key=lambda item: (item[2], item[3]))
     selected_name, _, selected_recall, selected_f1, artifact = selected
@@ -226,8 +240,8 @@ def run_training() -> dict:
         name
         for name, _, recall, f1, _ in candidates
         if name != selected_name
-        and abs(recall - selected_recall) <= 0.01
-        and abs(f1 - selected_f1) <= 0.01
+        and abs(recall - selected_recall) <= tie_tolerance
+        and abs(f1 - selected_f1) <= tie_tolerance
     ]
     print(f"Validation-selected model: {selected_name}")
     print("Effectively tied models (within 0.01 recall and F1):", effective_ties)

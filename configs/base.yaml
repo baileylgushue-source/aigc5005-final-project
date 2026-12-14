@@ -43,11 +43,10 @@ threshold_optimization:
 model_selection:
   min_precision: 0.80
   tie_tolerance: 0.01
-  baseline_threshold: 0.11895276028207317
 
 torch:
   hidden_layer_size: 128
-  dropout: 0.2
-  epochs: 20
-  batch_size: 64
+  dropout: 0.25
+  epochs: 5
+  batch_size: 256
   learning_rate: 0.001
