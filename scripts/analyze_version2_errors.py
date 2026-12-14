@@ -1,4 +1,3 @@
-
 """Analyze Version 2 false negatives on the validation split only."""
 
 import json
@@ -14,30 +13,19 @@ from pii_detector.data import clean_data, load_data
 from pii_detector.features import GROUP, TARGET
 from pii_detector.registry import load_model
 
-
 MODEL_VERSION = "20261213T030405Z-86bb1b40b55449078d4e0924c32452df"
-METADATA_PATH = (
-    PROJECT_ROOT / "registry" / MODEL_VERSION / "metadata.json"
-)
+METADATA_PATH = PROJECT_ROOT / "registry" / MODEL_VERSION / "metadata.json"
 
 
 def get_validation_data(df, seed):
     """Reproduce the project's split while returning validation rows only."""
-    first_split = GroupShuffleSplit(
-        n_splits=1, test_size=0.4, random_state=seed
-    )
-    _, remaining_indices = next(
-        first_split.split(df, groups=df[GROUP])
-    )
+    first_split = GroupShuffleSplit(n_splits=1, test_size=0.4, random_state=seed)
+    _, remaining_indices = next(first_split.split(df, groups=df[GROUP]))
 
     remaining = df.iloc[remaining_indices].copy()
 
-    second_split = GroupShuffleSplit(
-        n_splits=1, test_size=0.5, random_state=seed
-    )
-    validation_indices, _ = next(
-        second_split.split(remaining, groups=remaining[GROUP])
-    )
+    second_split = GroupShuffleSplit(n_splits=1, test_size=0.5, random_state=seed)
+    validation_indices, _ = next(second_split.split(remaining, groups=remaining[GROUP]))
 
     return remaining.iloc[validation_indices].copy()
 
@@ -72,13 +60,9 @@ def main():
     false_negative_mask = (actual == 1) & (predictions == 0)
 
     false_negatives = validation.loc[false_negative_mask].copy()
-    false_negatives["pii_probability"] = probabilities[
-        false_negative_mask
-    ]
+    false_negatives["pii_probability"] = probabilities[false_negative_mask]
     false_negatives["decision_threshold"] = threshold
-    false_negatives["threshold_gap"] = (
-        threshold - false_negatives["pii_probability"]
-    )
+    false_negatives["threshold_gap"] = threshold - false_negatives["pii_probability"]
     false_negatives["actual_label"] = 1
     false_negatives["predicted_label"] = 0
 
@@ -97,9 +81,7 @@ def main():
         "predicted_label",
     ]
     output_columns = [
-        column
-        for column in evidence_columns
-        if column in false_negatives.columns
+        column for column in evidence_columns if column in false_negatives.columns
     ]
 
     output_dir = PROJECT_ROOT / "reports"
@@ -141,12 +123,7 @@ def main():
 
     if "category" in false_negatives.columns:
         print("\nFalse negatives by category:")
-        print(
-            false_negatives["category"]
-            .fillna("Unknown")
-            .value_counts()
-            .to_string()
-        )
+        print(false_negatives["category"].fillna("Unknown").value_counts().to_string())
 
     print(f"\nSaved examples to: {output_path}")
 
