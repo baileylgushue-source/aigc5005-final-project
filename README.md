@@ -2,6 +2,8 @@
 
 [Try the public Gradio demo](https://huggingface.co/spaces/Janmesh8/aigc5005-pii-checker) · [Project scope](SCOPE.md) · [Data card](DATA.md) · [Technical report](REPORT.md)
 
+[Watch the project demonstration video](https://humberital-my.sharepoint.com/personal/n10041639_humber_ca/_layouts/15/stream.aspx?id=%2Fpersonal%2Fn10041639%5Fhumber%5Fca%2FDocuments%2FRecordings%2F5005%20Final%20project%20video%20demo%2D20261213%5F203519%2DMeeting%20Recording%2Emp4&ga=1&share=cQqfWI5d1AEfRICSXIsIacRaEgUB57rdvGCCx9SEklhQYedM4A&referrer=StreamWebApp%2EWeb&referrerScenario=AddressBarCopied%2Eview%2E6e07cf85%2Dc5e1%2D4572%2Da35a%2Daf35bf72d78a)
+
 This AIGC5005 project explores whether a classifier could help nonprofit staff
 decide which passages need closer privacy review before sharing. The model
 flags an entire passage. A reviewer still needs to locate and remove any
@@ -45,7 +47,7 @@ python app.py
 
 Open the local URL printed in the terminal, usually `http://127.0.0.1:7860`.
 Press **Ctrl+C** to stop the server. In a new terminal, activate the environment
-and set the variables again. The [example file](.env.example) still points to Version 1.
+and set the variables again. 
 Use the commands above to match the live Space.
 The app reads them from the process environment.
 
